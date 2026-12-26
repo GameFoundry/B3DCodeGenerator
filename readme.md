@@ -7,7 +7,7 @@ Tool used for automatic script binding generation for Banshee 3D game engine.
 # Toolchain requirements
 
 - CMake 4.2 or newer
-- A C++17 compiler
+- A C++20 compiler
 - On Windows, Visual Studio 2026 with the v145 platform toolset (MSVC 14.50 or newer) and Windows 11 SDK 10.0.26100.0 or newer
 
 # Setting up dependencies
