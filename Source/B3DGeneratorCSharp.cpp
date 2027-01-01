@@ -319,7 +319,13 @@ static std::string GenerateCSharpMethodDefaultArgumentAssignments(const MethodIn
 		{
 			TypeMappingInformation defaultValTypeInfo = TypeLookup::GetNativeToScriptTypeMapping(parameterInformation.DefaultValueType);
 			output << indent << defaultValTypeInfo.ScriptTypeName << " " << parameterInformation.Name << " = ";
-			output << "new " << defaultValTypeInfo.ScriptTypeName << "(" << parameterInformation.DefaultValue << ");\n";
+
+			// Exported structs have a method that returns the default values, while a constructor without parameters would set them all to zero
+			const bool isDefaultStruct = parameterInformation.DefaultValue.empty() && TypeLookup::FindStructInformation(parameterInformation.DefaultValueType) != nullptr;
+			if (isDefaultStruct)
+				output << defaultValTypeInfo.ScriptTypeName << ".Default();\n";
+			else
+				output << "new " << defaultValTypeInfo.ScriptTypeName << "(" << parameterInformation.DefaultValue << ");\n";
 		}
 	}
 

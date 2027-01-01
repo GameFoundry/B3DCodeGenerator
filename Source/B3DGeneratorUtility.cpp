@@ -104,7 +104,7 @@ bool GeneratorUtility::CanBeReturned(const VariableTypeInformation& typeInformat
 	if (typeInformation.IsOutputParameter(typeMappingInformation))
 		return false;
 
-	if (typeInformation.IsArrayOrVector())
+	if (typeInformation.IsArrayOrVector() || typeInformation.TypeCategory == VariableTypeCategory::AsyncOp)
 		return true;
 
 	if (typeMappingInformation.TypeCategory == ExportedClassTypeCategory::Struct)

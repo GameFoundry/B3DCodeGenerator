@@ -1025,7 +1025,9 @@ bool BansheeCodeGeneratorASTVisitor::TryParseDeclarationAsStruct(CXXRecordDecl* 
 	outStructInfo.NativeNameWithoutTemplateArguments = declarationName.str();
 	outStructInfo.BaseClassName = ScriptExportAttributeParser::FindExportableBasePlainClassName(declaration);
 	outStructInfo.Visibility = scriptExportInformation.Visibility;
-	outStructInfo.RequiresInteropType = declaration->isPolymorphic();
+
+	// The script struct has its own fields before those of the base, while in the native struct those of the base are first
+	outStructInfo.RequiresInteropType = declaration->isPolymorphic() || !outStructInfo.BaseClassName.empty();
 	outStructInfo.DocumentationGroup = scriptExportInformation.DocumentationGroup;
 	outStructInfo.TemplateParameters = templateParameters;
 	outStructInfo.Assemblies = ParserUtility::ParseAssemblyFromExportFlags(scriptExportInformation.ExportFlags);

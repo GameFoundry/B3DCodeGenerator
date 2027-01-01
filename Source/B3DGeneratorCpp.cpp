@@ -41,6 +41,9 @@ static std::string GetCppInteropQualifiedTypeName(const VariableTypeInformation&
 	if (typeInformation.IsArrayOrVector())
 		return isOutputParameter ? "MonoArray**" : "MonoArray*";
 
+	if (typeInformation.TypeCategory == VariableTypeCategory::AsyncOp)
+		return isOutputParameter ? "MonoObject**" : "MonoObject*";
+
 	const std::string& typeName = typeInformation.GetFirstWrappedOrSelfTypeName();
 
 	switch (typeMappingInformation.TypeCategory)
@@ -282,7 +285,7 @@ static std::string GetInteropThunkSignatureQualifiedTypeName(const VariableTypeI
 	if (typeInformation.IsArrayOrVector())
 		output << "[]";
 
-	if (typeInformation.IsOutputParameter(typeMappingInformation) || typeMappingInformation.TypeCategory == ExportedClassTypeCategory::Struct)
+	if (typeInformation.IsOutputParameter(typeMappingInformation) || (typeMappingInformation.TypeCategory == ExportedClassTypeCategory::Struct && typeInformation.TypeCategory != VariableTypeCategory::AsyncOp))
 		output << "&";
 
 	return output.str();
@@ -1142,7 +1145,8 @@ static std::string GenerateMethodBodyBlockForArgument(const std::string& paramet
 			return "";
 		}
 
-		if (parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::ReflectableClass && parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::Class && parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::Resource)
+		if (parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::ReflectableClass && parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::Class && parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::Resource &&
+			(parameterTypeMappingInformation.TypeCategory != ::ExportedClassTypeCategory::Struct || asyncOpUnderlyingTypeInformation.IsArrayOrVector()))
 		{
 			outs() << "Error: Type not supported as an AsyncOp return value. \n";
 			return "";
@@ -1186,6 +1190,13 @@ static std::string GenerateMethodBodyBlockForArgument(const std::string& paramet
 			{
 				if (parameterTypeMappingInformation.TypeCategory == ::ExportedClassTypeCategory::ReflectableClass || parameterTypeMappingInformation.TypeCategory == ::ExportedClassTypeCategory::Class)
 					postCallActions << GenerateNativeClassToMonoObject(asyncOpUnderlyingTypeInformation, parameterTypeMappingInformation, "scriptObject", scriptType, "nativeObject", false, "\t\t\t");
+				else if (parameterTypeMappingInformation.TypeCategory == ::ExportedClassTypeCategory::Struct)
+				{
+					StructInfo* const structInfo = TypeLookup::FindStructInformation(asyncOpUnderlyingTypeInformation.GetLastWrappedOrSelfTypeName());
+					const bool isInteropTypeUsed = structInfo != nullptr && structInfo->RequiresInteropType;
+
+					postCallActions << "\t\t\tscriptObject = " << scriptType << "::Box(" << (isInteropTypeUsed ? scriptType + "::ToInterop(nativeObject)" : "nativeObject") << ");\n";
+				}
 				else // Resource
 				{
 					postCallActions << GenerateNativeHandleToMonoObject(asyncOpUnderlyingTypeInformation, parameterTypeMappingInformation, "nativeObject", "", "scriptWrapperObject", "scriptObject", false, "\t\t\t");
